@@ -6,5 +6,12 @@ time_zone="Asia/Tokyo"
 # Console keymap name.
 keymap="jp106"
 
+# Locale used for LANG. It must be present in /etc/locale.gen.
+lang="en_US.UTF-8"
+
 # Lowercase Linux login name (up to 32 characters).
-username="your-user-name"
+username="yuta"
+
+# Space-separated DNS server addresses used by the generated setup-dns.sh.
+dns_ipv4="1.1.1.2 1.0.0.2"
+dns_ipv6="2606:4700:4700::1112 2606:4700:4700::1002"

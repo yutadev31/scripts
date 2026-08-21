@@ -32,6 +32,9 @@ fi
 time_zone=""
 keymap=""
 username=""
+lang=""
+dns_ipv4=""
+dns_ipv6=""
 # shellcheck disable=SC1090
 . "$config_file"
 
@@ -44,6 +47,24 @@ if [ -z "${keymap:-}" ]; then
   echo "Error: keymap must be set in $config_file." >&2
   exit 1
 fi
+
+case "${lang:-}" in
+  ''|*[!A-Za-z0-9_.@-]*)
+    echo "Error: invalid lang in $config_file: ${lang:-}" >&2
+    exit 1 ;;
+esac
+
+case "${dns_ipv4:-}" in
+  ''|*[!0-9.\ ]*)
+    echo "Error: invalid dns_ipv4 in $config_file: ${dns_ipv4:-}" >&2
+    exit 1 ;;
+esac
+
+case "${dns_ipv6:-}" in
+  ''|*[!0-9A-Fa-f:\ ]*)
+    echo "Error: invalid dns_ipv6 in $config_file: ${dns_ipv6:-}" >&2
+    exit 1 ;;
+esac
 
 case "${username:-}" in
   ''|[!a-z_]*|*[!a-z0-9_-]*)
@@ -224,11 +245,12 @@ genfstab -U /mnt >> /mnt/etc/fstab
 ln -sf "/usr/share/zoneinfo/$time_zone" /mnt/etc/localtime
 arch-chroot /mnt hwclock --systohc
 
-echo 'LANG=en_US.UTF-8' > /mnt/etc/locale.conf
-sed  -i \
-  -e 's/^#en_US.UTF-8 UTF-8$/en_US.UTF-8 UTF-8/' \
-  -e 's/^#ja_JP.UTF-8 UTF-8$/ja_JP.UTF-8 UTF-8/' \
-  /mnt/etc/locale.gen
+if ! grep -Fqx "#$lang UTF-8" /mnt/etc/locale.gen; then
+  echo "Error: locale is not available in /etc/locale.gen: $lang" >&2
+  exit 1
+fi
+printf 'LANG=%s\n' "$lang" > /mnt/etc/locale.conf
+sed -i "s/^#${lang} UTF-8$/${lang} UTF-8/" /mnt/etc/locale.gen
 arch-chroot /mnt locale-gen
 
 printf 'KEYMAP=%s\n' "$keymap" > /mnt/etc/vconsole.conf
@@ -296,16 +318,21 @@ echo "Configuring: $connection ($device)"
 
 nmcli connection modify "$connection" \
     ipv4.ignore-auto-dns yes \
-    ipv4.dns "1.1.1.2 1.0.0.2"
+    ipv4.dns "__DNS_IPV4__"
 
 nmcli connection modify "$connection" \
     ipv6.ignore-auto-dns yes \
-    ipv6.dns "2606:4700:4700::1112 2606:4700:4700::1002"
+    ipv6.dns "__DNS_IPV6__"
 
 nmcli connection up "$connection"
 
 echo "DNS configuration updated."
 EOF
+
+sed -i \
+  -e "s/__DNS_IPV4__/$dns_ipv4/" \
+  -e "s/__DNS_IPV6__/$dns_ipv6/" \
+  "/mnt/home/$username/setup-dns.sh"
 
 # --- DNS script permissions ---
 
