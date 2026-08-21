@@ -64,6 +64,37 @@ time_zone="Asia/Tokyo"
 keymap="jp106"
 username="yuta"
 
+case "$disk" in
+  *[0-9])
+    boot_part="${disk}p1"
+    root_part="${disk}p2" ;;
+  *)
+    boot_part="${disk}1"
+    root_part="${disk}2" ;;
+esac
+
+wait_for_partition() {
+  partition="$1"
+  number="$2"
+  disk_name=${disk##*/}
+  attempts=0
+
+  while [ "$attempts" -lt 10 ]; do
+    if [ -b "$partition" ] && \
+       [ "$(lsblk -dn -o TYPE "$partition" 2>/dev/null)" = "part" ] && \
+       [ "$(lsblk -dn -o PKNAME "$partition" 2>/dev/null)" = "$disk_name" ] && \
+       [ "$(lsblk -dn -o PARTN "$partition" 2>/dev/null)" = "$number" ]; then
+      return 0
+    fi
+
+    attempts=$((attempts + 1))
+    sleep 1
+  done
+
+  echo "Error: partition $number was not created on $disk: $partition" >&2
+  exit 1
+}
+
 echo "Installing..."
 
 parted --script "$disk" \
@@ -72,15 +103,9 @@ parted --script "$disk" \
   set 1 esp on \
   mkpart root ext4 512MiB 100%
 
-count=$(lsblk -n -o PATH "$disk" | wc -l)
-if [ "$count" -ne 3 ]; then
-  echo "Error: expected exactly 2 partitions on $disk." >&2
-  exit 1
-fi
-
-set -- $(lsblk -n -o PATH "$disk")
-boot_part="$2"
-root_part="$3"
+partprobe "$disk"
+wait_for_partition "$boot_part" 1
+wait_for_partition "$root_part" 2
 
 mkfs.fat -F 32 "$boot_part"
 mkfs.ext4 "$root_part"
