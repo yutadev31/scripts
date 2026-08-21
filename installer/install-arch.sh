@@ -105,6 +105,31 @@ wait_for_partition() {
   exit 1
 }
 
+root_mounted=0
+boot_mounted=0
+
+cleanup() {
+  status=$?
+  trap - 0 HUP INT TERM
+
+  if [ "$boot_mounted" -eq 1 ] && ! umount /mnt/boot; then
+    echo "Error: failed to unmount /mnt/boot during cleanup." >&2
+    status=1
+  fi
+
+  if [ "$root_mounted" -eq 1 ] && ! umount /mnt; then
+    echo "Error: failed to unmount /mnt during cleanup." >&2
+    status=1
+  fi
+
+  exit "$status"
+}
+
+trap cleanup 0
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
 echo "Installing..."
 
 parted --script "$disk" \
@@ -121,7 +146,9 @@ mkfs.fat -F 32 "$boot_part"
 mkfs.ext4 "$root_part"
 
 mount "$root_part" /mnt
+root_mounted=1
 mount "$boot_part" /mnt/boot --mkdir
+boot_mounted=1
 
 if [ -n "$ucode_package" ]; then
   pacstrap -K /mnt base linux linux-firmware "$ucode_package" \
