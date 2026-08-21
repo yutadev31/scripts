@@ -123,8 +123,13 @@ mkfs.ext4 "$root_part"
 mount "$root_part" /mnt
 mount "$boot_part" /mnt/boot --mkdir
 
-pacstrap -K /mnt base linux linux-firmware $ucode_package \
-  efibootmgr sudo networkmanager openssh
+if [ -n "$ucode_package" ]; then
+  pacstrap -K /mnt base linux linux-firmware "$ucode_package" \
+    efibootmgr sudo networkmanager openssh
+else
+  pacstrap -K /mnt base linux linux-firmware \
+    efibootmgr sudo networkmanager openssh
+fi
 
 genfstab -U /mnt >> /mnt/etc/fstab
 
@@ -162,7 +167,7 @@ initrd  /initramfs-linux.img
 options root=UUID=$root_uuid rw
 EOF
 
-arch-chroot /mnt useradd -m -G wheel -s /bin/bash $username
+arch-chroot /mnt useradd -m -G wheel -s /bin/bash "$username"
 
 echo '%wheel ALL=(ALL:ALL) ALL' > /mnt/etc/sudoers.d/wheel
 chmod 440 /mnt/etc/sudoers.d/wheel
