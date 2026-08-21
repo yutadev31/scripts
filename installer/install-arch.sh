@@ -6,6 +6,16 @@ if [ "$(id -u)" -ne 0 ]; then
   exit 1
 fi
 
+if [ ! -d /sys/firmware/efi ]; then
+  echo "Error: this installer requires a UEFI booted environment." >&2
+  exit 1
+fi
+
+if ! command -v efibootmgr >/dev/null 2>&1 || ! efibootmgr >/dev/null 2>&1; then
+  echo "Error: EFI variables are not accessible; boot the installer in UEFI mode." >&2
+  exit 1
+fi
+
 if [ "$#" -ne 2 ]; then
   echo "Usage: $0 <disk> <hostname>" >&2
   exit 1
