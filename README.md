@@ -17,7 +17,8 @@ hardware, network, user name, and security requirements before use.
 ### Arch installer configuration
 
 Before running the Arch installer, create a local configuration file and edit
-the time zone, console keymap, locale (`LANG`), login name, and DNS servers:
+the time zone, console keymap, locale (`LANG`), login name, full name, and DNS
+servers:
 
 ```sh
 cp installer/config.example.sh installer/config.sh

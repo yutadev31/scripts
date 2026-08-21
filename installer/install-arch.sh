@@ -32,6 +32,7 @@ fi
 time_zone=""
 keymap=""
 username=""
+full_name=""
 lang=""
 dns_ipv4=""
 dns_ipv6=""
@@ -76,6 +77,12 @@ if [ "${#username}" -gt 32 ]; then
   echo "Error: username must not exceed 32 characters: $username" >&2
   exit 1
 fi
+
+case "${full_name:-}" in
+  ''|*:*)
+    echo "Error: full_name must be set and must not contain a colon in $config_file." >&2
+    exit 1 ;;
+esac
 
 # --- Input validation ---
 
@@ -284,7 +291,7 @@ EOF
 
 # --- User and privilege configuration ---
 
-arch-chroot /mnt useradd -m -G wheel -s /bin/bash "$username"
+arch-chroot /mnt useradd -m -G wheel -s /bin/bash -c "$full_name" "$username"
 
 echo '%wheel ALL=(ALL:ALL) ALL' > /mnt/etc/sudoers.d/wheel
 chmod 440 /mnt/etc/sudoers.d/wheel
