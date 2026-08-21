@@ -10,8 +10,30 @@ if [ "$#" -ne 2 ]; then
   echo "Usage: $0 <disk> <hostname>" >&2
   exit 1
 fi
-disk="$1"
+requested_disk="$1"
 hostname="$2"
+
+# Resolve symlinks such as /dev/disk/by-id/* before checking the device and
+# before showing it in the destructive-operation confirmation.
+disk=$(readlink -f -- "$requested_disk" 2>/dev/null || true)
+if [ -z "$disk" ] || [ ! -b "$disk" ]; then
+  echo "Error: disk must be an existing block device: $requested_disk" >&2
+  exit 1
+fi
+
+if [ "$(lsblk -dn -o TYPE "$disk" 2>/dev/null)" != "disk" ]; then
+  echo "Error: target must be a whole disk, not a partition: $disk" >&2
+  exit 1
+fi
+
+# A mounted child means this disk backs the running system or installation
+# media (or otherwise contains live data), so it must never be repartitioned.
+mounted_devices=$(lsblk -nrpo NAME,MOUNTPOINT "$disk" | awk 'NF >= 2 && $2 != "" { print $1 }')
+if [ -n "$mounted_devices" ]; then
+  echo "Error: refusing to erase $disk because it or one of its partitions is mounted:" >&2
+  printf '%s\n' "$mounted_devices" >&2
+  exit 1
+fi
 
 case "$hostname" in
   ''|*[!A-Za-z0-9.-]*)
@@ -29,9 +51,11 @@ case "$cpu_vendor" in
     ucode_package="" ;;
 esac
 
-printf 'Do you want to continue with the installation? [y/N] '
+echo "WARNING: all data on the following disk will be permanently erased:"
+echo "  $disk"
+printf 'Type the exact disk path to continue: '
 read -r answer
-if [ "$answer" != "y" ] && [ "$answer" != "Y" ]; then
+if [ "$answer" != "$disk" ]; then
   echo "Installation cancelled."
   exit 0
 fi
@@ -42,7 +66,7 @@ username="yuta"
 
 echo "Installing..."
 
-parted --script $disk \
+parted --script "$disk" \
   mklabel gpt \
   mkpart ESP fat32 1MiB 512MiB \
   set 1 esp on \
@@ -58,11 +82,11 @@ set -- $(lsblk -n -o PATH "$disk")
 boot_part="$2"
 root_part="$3"
 
-mkfs.fat -F 32 $boot_part
-mkfs.ext4 $root_part
+mkfs.fat -F 32 "$boot_part"
+mkfs.ext4 "$root_part"
 
-mount $root_part /mnt
-mount $boot_part /mnt/boot --mkdir
+mount "$root_part" /mnt
+mount "$boot_part" /mnt/boot --mkdir
 
 pacstrap -K /mnt base linux linux-firmware $ucode_package \
   efibootmgr sudo networkmanager openssh
