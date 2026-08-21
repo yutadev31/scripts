@@ -1,0 +1,33 @@
+name: Release installer
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out the tagged revision
+        uses: actions/checkout@v7
+
+      - name: Validate release tag
+        shell: bash
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Release tags must use the vMAJOR.MINOR.PATCH format." >&2
+            exit 1
+          fi
+
+      - name: Create installer archive
+        run: tar -czf "installer-${GITHUB_REF_NAME}.tar.gz" -C installer .
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: installer-${{ github.ref_name }}.tar.gz
