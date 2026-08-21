@@ -45,11 +45,18 @@ if [ -n "$mounted_devices" ]; then
   exit 1
 fi
 
+# Use a single DNS hostname label so the value can also be used safely in
+# /etc/hosts as "$hostname.localdomain".
 case "$hostname" in
-  ''|*[!A-Za-z0-9.-]*)
-    echo "Error: invalid hostname: $hostname" >&2
+  ''|-*|*-|*[!A-Za-z0-9-]*)
+    echo "Error: hostname must contain only letters, digits, and internal hyphens: $hostname" >&2
     exit 1 ;;
 esac
+
+if [ "${#hostname}" -gt 63 ]; then
+  echo "Error: hostname must not exceed 63 characters: $hostname" >&2
+  exit 1
+fi
 
 cpu_vendor=$(awk -F ': ' '/^vendor_id/ { print $2; exit }' /proc/cpuinfo)
 case "$cpu_vendor" in
