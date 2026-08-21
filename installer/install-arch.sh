@@ -218,6 +218,9 @@ console-mode keep
 editor no
 EOF
 root_uuid=$(blkid -s UUID -o value "$root_part")
+# Current Arch Linux mkinitcpio uses the microcode hook to embed CPU
+# microcode in initramfs, so no separate intel-ucode.img or amd-ucode.img
+# entry is required before the main initramfs.
 cat > /mnt/boot/loader/entries/arch.conf <<EOF
 title   Arch Linux
 linux   /vmlinuz-linux
