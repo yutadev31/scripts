@@ -1,6 +1,9 @@
 #!/bin/sh
 set -eu
 
+script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+config_file="$script_dir/config.sh"
+
 # --- Preconditions ---
 
 if [ "$(id -u)" -ne 0 ]; then
@@ -15,6 +18,41 @@ fi
 
 if ! command -v efibootmgr >/dev/null 2>&1 || ! efibootmgr >/dev/null 2>&1; then
   echo "Error: EFI variables are not accessible; boot the installer in UEFI mode." >&2
+  exit 1
+fi
+
+# --- Installer configuration ---
+
+if [ ! -r "$config_file" ]; then
+  echo "Error: configuration file not found: $config_file" >&2
+  echo "Copy $script_dir/config.example.sh to $config_file and customize it." >&2
+  exit 1
+fi
+
+time_zone=""
+keymap=""
+username=""
+# shellcheck disable=SC1090
+. "$config_file"
+
+if [ -z "${time_zone:-}" ] || [ ! -f "/usr/share/zoneinfo/$time_zone" ]; then
+  echo "Error: invalid time_zone in $config_file: ${time_zone:-}" >&2
+  exit 1
+fi
+
+if [ -z "${keymap:-}" ]; then
+  echo "Error: keymap must be set in $config_file." >&2
+  exit 1
+fi
+
+case "${username:-}" in
+  ''|[!a-z_]*|*[!a-z0-9_-]*)
+    echo "Error: invalid username in $config_file: ${username:-}" >&2
+    exit 1 ;;
+esac
+
+if [ "${#username}" -gt 32 ]; then
+  echo "Error: username must not exceed 32 characters: $username" >&2
   exit 1
 fi
 
@@ -88,12 +126,6 @@ if [ "$answer" != "$disk" ]; then
   echo "Installation cancelled."
   exit 0
 fi
-
-# --- Installation settings ---
-
-time_zone="Asia/Tokyo"
-keymap="jp106"
-username="yuta"
 
 case "$disk" in
   *[0-9])
@@ -199,7 +231,7 @@ sed  -i \
   /mnt/etc/locale.gen
 arch-chroot /mnt locale-gen
 
-echo 'KEYMAP=jp106' > /mnt/etc/vconsole.conf
+printf 'KEYMAP=%s\n' "$keymap" > /mnt/etc/vconsole.conf
 
 printf '%s\n' "$hostname" > /mnt/etc/hostname
 cat > /mnt/etc/hosts <<EOF
