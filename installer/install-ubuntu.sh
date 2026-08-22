@@ -295,10 +295,13 @@ EOF
 # --- System configuration ---
 ln -sf "/usr/share/zoneinfo/$time_zone" /mnt/etc/localtime
 chroot /mnt hwclock --systohc
+
 printf '%s UTF-8\n' "$lang" >/mnt/etc/locale.gen
 chroot /mnt locale-gen
 chroot /mnt update-locale "LANG=$lang"
+
 printf 'KEYMAP=%s\n' "$keymap" >/mnt/etc/vconsole.conf
+
 printf '%s\n' "$hostname" >/mnt/etc/hostname
 cat >/mnt/etc/hosts <<EOF
 127.0.0.1 localhost
