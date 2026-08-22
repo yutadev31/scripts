@@ -5,7 +5,6 @@ script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 config_file="$script_dir/config.sh"
 
 # --- Preconditions ---
-
 if [ "$(id -u)" -ne 0 ]; then
   echo "Error: this script must be run as root." >&2
   exit 1
@@ -22,7 +21,6 @@ if ! command -v efibootmgr >/dev/null 2>&1 || ! efibootmgr >/dev/null 2>&1; then
 fi
 
 # --- Installer configuration ---
-
 if [ ! -r "$config_file" ]; then
   echo "Error: configuration file not found: $config_file" >&2
   echo "Copy $script_dir/config.example.sh to $config_file and customize it." >&2
@@ -85,7 +83,6 @@ case "${full_name:-}" in
 esac
 
 # --- Input validation ---
-
 if [ "$#" -ne 2 ]; then
   echo "Usage: $0 <disk> <hostname>" >&2
   exit 1
@@ -94,7 +91,6 @@ requested_disk="$1"
 hostname="$2"
 
 # --- Target disk validation ---
-
 # Resolve symlinks such as /dev/disk/by-id/* before checking the device and
 # before showing it in the destructive-operation confirmation.
 disk=$(readlink -f -- "$requested_disk" 2>/dev/null || true)
@@ -118,7 +114,6 @@ if [ -n "$mounted_devices" ]; then
 fi
 
 # --- Hostname validation ---
-
 # Use a single DNS hostname label so the value can also be used safely in
 # /etc/hosts as "$hostname.localdomain".
 case "$hostname" in
@@ -133,7 +128,6 @@ if [ "${#hostname}" -gt 63 ]; then
 fi
 
 # --- CPU microcode selection ---
-
 cpu_vendor=$(awk -F ': ' '/^vendor_id/ { print $2; exit }' /proc/cpuinfo)
 case "$cpu_vendor" in
   GenuineIntel)
@@ -145,7 +139,6 @@ case "$cpu_vendor" in
 esac
 
 # --- Destructive operation confirmation ---
-
 echo "WARNING: all data on the following disk will be permanently erased:"
 echo "  $disk"
 printf 'Type the exact disk path to continue: '
@@ -165,7 +158,6 @@ case "$disk" in
 esac
 
 # --- Partition and cleanup helpers ---
-
 wait_for_partition() {
   partition="$1"
   number="$2"
@@ -214,7 +206,6 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 # --- Disk partitioning and formatting ---
-
 echo "Installing..."
 
 parted --script "$disk" \
@@ -236,7 +227,6 @@ mount "$boot_part" /mnt/boot --mkdir
 boot_mounted=1
 
 # --- Base system installation ---
-
 if [ -n "$ucode_package" ]; then
   pacstrap -K /mnt base linux linux-firmware "$ucode_package" \
     efibootmgr sudo networkmanager openssh
@@ -248,7 +238,6 @@ fi
 genfstab -U /mnt >> /mnt/etc/fstab
 
 # --- System configuration ---
-
 ln -sf "/usr/share/zoneinfo/$time_zone" /mnt/etc/localtime
 arch-chroot /mnt hwclock --systohc
 
@@ -270,7 +259,6 @@ cat > /mnt/etc/hosts <<EOF
 EOF
 
 # --- Bootloader configuration ---
-
 arch-chroot /mnt bootctl install
 cat > /mnt/boot/loader/loader.conf <<EOF
 default arch.conf
@@ -290,19 +278,16 @@ options root=UUID=$root_uuid rw
 EOF
 
 # --- User and privilege configuration ---
-
 arch-chroot /mnt useradd -m -G wheel -s /bin/bash -c "$full_name" "$username"
 
 echo '%wheel ALL=(ALL:ALL) ALL' > /mnt/etc/sudoers.d/wheel
 chmod 440 /mnt/etc/sudoers.d/wheel
 
 # --- Service configuration ---
-
 arch-chroot /mnt systemctl enable NetworkManager
 arch-chroot /mnt systemctl enable sshd
 
 # --- User DNS setup script ---
-
 cat > "/mnt/home/$username/setup-dns.sh" <<'EOF'
 #!/bin/sh
 set -eu
@@ -342,11 +327,9 @@ sed -i \
   "/mnt/home/$username/setup-dns.sh"
 
 # --- DNS script permissions ---
-
 chmod +x "/mnt/home/$username/setup-dns.sh"
 arch-chroot /mnt chown "$username:$username" "/home/$username/setup-dns.sh"
 
 # --- Final credential setup ---
-
 arch-chroot /mnt passwd
 arch-chroot /mnt passwd "$username"
