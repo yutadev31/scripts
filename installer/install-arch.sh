@@ -72,27 +72,31 @@ if [ -z "${keymap:-}" ]; then
 fi
 
 case "${lang:-}" in
-  ''|*[!A-Za-z0-9_.@-]*)
-    echo "Error: invalid lang in $config_file: ${lang:-}" >&2
-    exit 1 ;;
+'' | *[!A-Za-z0-9_.@-]*)
+  echo "Error: invalid lang in $config_file: ${lang:-}" >&2
+  exit 1
+  ;;
 esac
 
 case "${dns_ipv4:-}" in
-  ''|*[!0-9.\ ]*)
-    echo "Error: invalid dns_ipv4 in $config_file: ${dns_ipv4:-}" >&2
-    exit 1 ;;
+'' | *[!0-9.\ ]*)
+  echo "Error: invalid dns_ipv4 in $config_file: ${dns_ipv4:-}" >&2
+  exit 1
+  ;;
 esac
 
 case "${dns_ipv6:-}" in
-  ''|*[!0-9A-Fa-f:\ ]*)
-    echo "Error: invalid dns_ipv6 in $config_file: ${dns_ipv6:-}" >&2
-    exit 1 ;;
+'' | *[!0-9A-Fa-f:\ ]*)
+  echo "Error: invalid dns_ipv6 in $config_file: ${dns_ipv6:-}" >&2
+  exit 1
+  ;;
 esac
 
 case "${username:-}" in
-  ''|[!a-z_]*|*[!a-z0-9_-]*)
-    echo "Error: invalid username in $config_file: ${username:-}" >&2
-    exit 1 ;;
+'' | [!a-z_]* | *[!a-z0-9_-]*)
+  echo "Error: invalid username in $config_file: ${username:-}" >&2
+  exit 1
+  ;;
 esac
 
 if [ "${#username}" -gt 32 ]; then
@@ -101,9 +105,10 @@ if [ "${#username}" -gt 32 ]; then
 fi
 
 case "${full_name:-}" in
-  ''|*:*)
-    echo "Error: full_name must be set and must not contain a colon in $config_file." >&2
-    exit 1 ;;
+'' | *:*)
+  echo "Error: full_name must be set and must not contain a colon in $config_file." >&2
+  exit 1
+  ;;
 esac
 
 # --- Input validation ---
@@ -141,9 +146,10 @@ fi
 # Use a single DNS hostname label so the value can also be used safely in
 # /etc/hosts as "$hostname.localdomain".
 case "$hostname" in
-  ''|-*|*-|*[!A-Za-z0-9-]*)
-    echo "Error: hostname must contain only letters, digits, and internal hyphens: $hostname" >&2
-    exit 1 ;;
+'' | -* | *- | *[!A-Za-z0-9-]*)
+  echo "Error: hostname must contain only letters, digits, and internal hyphens: $hostname" >&2
+  exit 1
+  ;;
 esac
 
 if [ "${#hostname}" -gt 63 ]; then
@@ -154,12 +160,15 @@ fi
 # --- CPU microcode selection ---
 cpu_vendor=$(awk -F ': ' '/^vendor_id/ { print $2; exit }' /proc/cpuinfo)
 case "$cpu_vendor" in
-  GenuineIntel)
-    ucode_package="intel-ucode" ;;
-  AuthenticAMD)
-    ucode_package="amd-ucode" ;;
-  *)
-    ucode_package="" ;;
+GenuineIntel)
+  ucode_package="intel-ucode"
+  ;;
+AuthenticAMD)
+  ucode_package="amd-ucode"
+  ;;
+*)
+  ucode_package=""
+  ;;
 esac
 
 # --- Destructive operation confirmation ---
@@ -173,12 +182,14 @@ if [ "$answer" != "$disk" ]; then
 fi
 
 case "$disk" in
-  *[0-9])
-    boot_part="${disk}p1"
-    root_part="${disk}p2" ;;
-  *)
-    boot_part="${disk}1"
-    root_part="${disk}2" ;;
+*[0-9])
+  boot_part="${disk}p1"
+  root_part="${disk}p2"
+  ;;
+*)
+  boot_part="${disk}1"
+  root_part="${disk}2"
+  ;;
 esac
 
 # --- Partition and cleanup helpers ---
@@ -189,10 +200,10 @@ wait_for_partition() {
   attempts=0
 
   while [ "$attempts" -lt 10 ]; do
-    if [ -b "$partition" ] && \
-       [ "$(lsblk -dn -o TYPE "$partition" 2>/dev/null)" = "part" ] && \
-       [ "$(lsblk -dn -o PKNAME "$partition" 2>/dev/null)" = "$disk_name" ] && \
-       [ "$(lsblk -dn -o PARTN "$partition" 2>/dev/null)" = "$number" ]; then
+    if [ -b "$partition" ] &&
+      [ "$(lsblk -dn -o TYPE "$partition" 2>/dev/null)" = "part" ] &&
+      [ "$(lsblk -dn -o PKNAME "$partition" 2>/dev/null)" = "$disk_name" ] &&
+      [ "$(lsblk -dn -o PARTN "$partition" 2>/dev/null)" = "$number" ]; then
       return 0
     fi
 
@@ -259,7 +270,7 @@ else
     efibootmgr sudo networkmanager openssh
 fi
 
-genfstab -U /mnt >> /mnt/etc/fstab
+genfstab -U /mnt >>/mnt/etc/fstab
 
 # --- System configuration ---
 ln -sf "/usr/share/zoneinfo/$time_zone" /mnt/etc/localtime
@@ -269,14 +280,14 @@ if ! grep -Fq "#$lang UTF-8" /mnt/etc/locale.gen; then
   echo "Error: locale is not available in /etc/locale.gen: $lang" >&2
   exit 1
 fi
-printf 'LANG=%s\n' "$lang" > /mnt/etc/locale.conf
+printf 'LANG=%s\n' "$lang" >/mnt/etc/locale.conf
 sed -i "s/^#${lang} UTF-8[[:space:]]*$/${lang} UTF-8/" /mnt/etc/locale.gen
 arch-chroot /mnt locale-gen
 
-printf 'KEYMAP=%s\n' "$keymap" > /mnt/etc/vconsole.conf
+printf 'KEYMAP=%s\n' "$keymap" >/mnt/etc/vconsole.conf
 
-printf '%s\n' "$hostname" > /mnt/etc/hostname
-cat > /mnt/etc/hosts <<EOF
+printf '%s\n' "$hostname" >/mnt/etc/hostname
+cat >/mnt/etc/hosts <<EOF
 127.0.0.1 localhost
 ::1       localhost
 127.0.1.1 $hostname.localdomain $hostname
@@ -284,7 +295,7 @@ EOF
 
 # --- Bootloader configuration ---
 arch-chroot /mnt bootctl install
-cat > /mnt/boot/loader/loader.conf <<EOF
+cat >/mnt/boot/loader/loader.conf <<EOF
 default arch.conf
 timeout 3
 console-mode keep
@@ -294,7 +305,7 @@ root_uuid=$(blkid -s UUID -o value "$root_part")
 # Current Arch Linux mkinitcpio uses the microcode hook to embed CPU
 # microcode in initramfs, so no separate intel-ucode.img or amd-ucode.img
 # entry is required before the main initramfs.
-cat > /mnt/boot/loader/entries/arch.conf <<EOF
+cat >/mnt/boot/loader/entries/arch.conf <<EOF
 title   Arch Linux
 linux   /vmlinuz-linux
 initrd  /initramfs-linux.img
@@ -304,7 +315,7 @@ EOF
 # --- User and privilege configuration ---
 arch-chroot /mnt useradd -m -G wheel -s /bin/bash -c "$full_name" "$username"
 
-echo '%wheel ALL=(ALL:ALL) ALL' > /mnt/etc/sudoers.d/wheel
+echo '%wheel ALL=(ALL:ALL) ALL' >/mnt/etc/sudoers.d/wheel
 chmod 440 /mnt/etc/sudoers.d/wheel
 
 # --- Service configuration ---
@@ -312,7 +323,7 @@ arch-chroot /mnt systemctl enable NetworkManager
 arch-chroot /mnt systemctl enable sshd
 
 # --- User DNS setup script ---
-cat > "/mnt/home/$username/setup-dns.sh" <<'EOF'
+cat >"/mnt/home/$username/setup-dns.sh" <<'EOF'
 #!/bin/sh
 set -eu
 

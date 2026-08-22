@@ -46,9 +46,10 @@ fi
 
 ubuntu_suite=${VERSION_CODENAME:-}
 case "$ubuntu_suite" in
-  ''|*[!A-Za-z0-9.-]*)
-    echo "Error: invalid Ubuntu release codename: $ubuntu_suite" >&2
-    exit 1 ;;
+'' | *[!A-Za-z0-9.-]*)
+  echo "Error: invalid Ubuntu release codename: $ubuntu_suite" >&2
+  exit 1
+  ;;
 esac
 
 # --- Installer configuration ---
@@ -79,27 +80,31 @@ if [ -z "${keymap:-}" ]; then
 fi
 
 case "${lang:-}" in
-  ''|*[!A-Za-z0-9_.@-]*)
-    echo "Error: invalid lang in $config_file: ${lang:-}" >&2
-    exit 1 ;;
+'' | *[!A-Za-z0-9_.@-]*)
+  echo "Error: invalid lang in $config_file: ${lang:-}" >&2
+  exit 1
+  ;;
 esac
 
 case "${dns_ipv4:-}" in
-  ''|*[!0-9.\ ]*)
-    echo "Error: invalid dns_ipv4 in $config_file: ${dns_ipv4:-}" >&2
-    exit 1 ;;
+'' | *[!0-9.\ ]*)
+  echo "Error: invalid dns_ipv4 in $config_file: ${dns_ipv4:-}" >&2
+  exit 1
+  ;;
 esac
 
 case "${dns_ipv6:-}" in
-  ''|*[!0-9A-Fa-f:\ ]*)
-    echo "Error: invalid dns_ipv6 in $config_file: ${dns_ipv6:-}" >&2
-    exit 1 ;;
+'' | *[!0-9A-Fa-f:\ ]*)
+  echo "Error: invalid dns_ipv6 in $config_file: ${dns_ipv6:-}" >&2
+  exit 1
+  ;;
 esac
 
 case "${username:-}" in
-  ''|[!a-z_]*|*[!a-z0-9_-]*)
-    echo "Error: invalid username in $config_file: ${username:-}" >&2
-    exit 1 ;;
+'' | [!a-z_]* | *[!a-z0-9_-]*)
+  echo "Error: invalid username in $config_file: ${username:-}" >&2
+  exit 1
+  ;;
 esac
 
 if [ "${#username}" -gt 32 ]; then
@@ -108,9 +113,10 @@ if [ "${#username}" -gt 32 ]; then
 fi
 
 case "${full_name:-}" in
-  ''|*:*)
-    echo "Error: full_name must be set and must not contain a colon in $config_file." >&2
-    exit 1 ;;
+'' | *:*)
+  echo "Error: full_name must be set and must not contain a colon in $config_file." >&2
+  exit 1
+  ;;
 esac
 
 # --- Input validation ---
@@ -142,9 +148,10 @@ fi
 
 # --- Hostname validation ---
 case "$hostname" in
-  ''|-*|*-|*[!A-Za-z0-9-]*)
-    echo "Error: hostname must contain only letters, digits, and internal hyphens: $hostname" >&2
-    exit 1 ;;
+'' | -* | *- | *[!A-Za-z0-9-]*)
+  echo "Error: hostname must contain only letters, digits, and internal hyphens: $hostname" >&2
+  exit 1
+  ;;
 esac
 
 if [ "${#hostname}" -gt 63 ]; then
@@ -155,9 +162,9 @@ fi
 # --- CPU microcode selection ---
 cpu_vendor=$(awk -F ': ' '/^vendor_id/ { print $2; exit }' /proc/cpuinfo)
 case "$cpu_vendor" in
-  GenuineIntel) ucode_package="intel-microcode" ;;
-  AuthenticAMD) ucode_package="amd64-microcode" ;;
-  *) ucode_package="" ;;
+GenuineIntel) ucode_package="intel-microcode" ;;
+AuthenticAMD) ucode_package="amd64-microcode" ;;
+*) ucode_package="" ;;
 esac
 
 # --- Destructive operation confirmation ---
@@ -171,8 +178,14 @@ if [ "$answer" != "$disk" ]; then
 fi
 
 case "$disk" in
-  *[0-9]) boot_part="${disk}p1"; root_part="${disk}p2" ;;
-  *) boot_part="${disk}1"; root_part="${disk}2" ;;
+*[0-9])
+  boot_part="${disk}p1"
+  root_part="${disk}p2"
+  ;;
+*)
+  boot_part="${disk}1"
+  root_part="${disk}2"
+  ;;
 esac
 
 # --- Partition and cleanup helpers ---
@@ -183,10 +196,10 @@ wait_for_partition() {
   attempts=0
 
   while [ "$attempts" -lt 10 ]; do
-    if [ -b "$partition" ] && \
-       [ "$(lsblk -dn -o TYPE "$partition" 2>/dev/null)" = "part" ] && \
-       [ "$(lsblk -dn -o PKNAME "$partition" 2>/dev/null)" = "$disk_name" ] && \
-       [ "$(lsblk -dn -o PARTN "$partition" 2>/dev/null)" = "$number" ]; then
+    if [ -b "$partition" ] &&
+      [ "$(lsblk -dn -o TYPE "$partition" 2>/dev/null)" = "part" ] &&
+      [ "$(lsblk -dn -o PKNAME "$partition" 2>/dev/null)" = "$disk_name" ] &&
+      [ "$(lsblk -dn -o PARTN "$partition" 2>/dev/null)" = "$number" ]; then
       return 0
     fi
     attempts=$((attempts + 1))
@@ -244,7 +257,7 @@ boot_mounted=1
 
 # --- Base system installation ---
 debootstrap "$ubuntu_suite" /mnt http://archive.ubuntu.com/ubuntu
-cat > /mnt/etc/apt/sources.list <<EOF
+cat >/mnt/etc/apt/sources.list <<EOF
 deb http://archive.ubuntu.com/ubuntu $ubuntu_suite main restricted universe multiverse
 deb http://archive.ubuntu.com/ubuntu $ubuntu_suite-updates main restricted universe multiverse
 deb http://security.ubuntu.com/ubuntu $ubuntu_suite-security main restricted universe multiverse
@@ -274,7 +287,7 @@ fi
 
 root_uuid=$(blkid -s UUID -o value "$root_part")
 boot_uuid=$(blkid -s UUID -o value "$boot_part")
-cat > /mnt/etc/fstab <<EOF
+cat >/mnt/etc/fstab <<EOF
 UUID=$root_uuid / ext4 defaults 0 1
 UUID=$boot_uuid /boot vfat umask=0077 0 2
 EOF
@@ -282,12 +295,12 @@ EOF
 # --- System configuration ---
 ln -sf "/usr/share/zoneinfo/$time_zone" /mnt/etc/localtime
 chroot /mnt hwclock --systohc
-printf '%s UTF-8\n' "$lang" > /mnt/etc/locale.gen
+printf '%s UTF-8\n' "$lang" >/mnt/etc/locale.gen
 chroot /mnt locale-gen
 chroot /mnt update-locale "LANG=$lang"
-printf 'KEYMAP=%s\n' "$keymap" > /mnt/etc/vconsole.conf
-printf '%s\n' "$hostname" > /mnt/etc/hostname
-cat > /mnt/etc/hosts <<EOF
+printf 'KEYMAP=%s\n' "$keymap" >/mnt/etc/vconsole.conf
+printf '%s\n' "$hostname" >/mnt/etc/hostname
+cat >/mnt/etc/hosts <<EOF
 127.0.0.1 localhost
 ::1       localhost
 127.0.1.1 $hostname.localdomain $hostname
@@ -300,7 +313,7 @@ chroot /mnt update-grub
 
 # --- User and privilege configuration ---
 chroot /mnt useradd -m -G sudo -s /bin/bash -c "$full_name" "$username"
-echo '%sudo ALL=(ALL:ALL) ALL' > /mnt/etc/sudoers.d/sudo
+echo '%sudo ALL=(ALL:ALL) ALL' >/mnt/etc/sudoers.d/sudo
 chmod 440 /mnt/etc/sudoers.d/sudo
 
 # --- Service configuration ---
@@ -308,7 +321,7 @@ chroot /mnt systemctl enable NetworkManager
 chroot /mnt systemctl enable ssh
 
 # --- User DNS setup script ---
-cat > "/mnt/home/$username/setup-dns.sh" <<'EOF'
+cat >"/mnt/home/$username/setup-dns.sh" <<'EOF'
 #!/bin/sh
 set -eu
 

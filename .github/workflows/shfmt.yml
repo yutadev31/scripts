@@ -1,0 +1,29 @@
+name: Check shell formatting
+
+on:
+  pull_request:
+    paths:
+      - 'installer/**'
+      - 'flake.nix'
+      - 'flake.lock'
+      - '.github/workflows/shfmt.yml'
+  push:
+    paths:
+      - 'installer/**'
+      - 'flake.nix'
+      - 'flake.lock'
+      - '.github/workflows/shfmt.yml'
+
+jobs:
+  shfmt:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@main
+
+      - name: Check installer script formatting
+        run: nix develop --command shfmt --diff installer/*.sh
