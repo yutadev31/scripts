@@ -307,7 +307,7 @@ cat > "/mnt/home/$username/setup-dns.sh" <<'EOF'
 #!/bin/sh
 set -eu
 
-device=$(ip route show default | awk '{print $5; exit}')
+device=$(ip route show default | awk '{ for (i = 1; i <= NF; i++) if ($i == "dev") { print $(i + 1); exit } }')
 
 if [ -z "$device" ]; then
     echo "Error: no default network interface found." >&2
@@ -316,7 +316,7 @@ fi
 
 connection=$(nmcli -g GENERAL.CONNECTION device show "$device")
 
-if [ -z "$connection" ]; then
+if [ -z "$connection" ] || [ "$connection" = "--" ]; then
     echo "Error: no NetworkManager connection found for $device." >&2
     exit 1
 fi
