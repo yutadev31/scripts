@@ -20,6 +20,30 @@ if ! command -v efibootmgr >/dev/null 2>&1 || ! efibootmgr >/dev/null 2>&1; then
   exit 1
 fi
 
+if [ "$(uname -m)" != "x86_64" ]; then
+  echo "Error: this installer currently supports x86_64 UEFI systems only." >&2
+  exit 1
+fi
+
+for command in pacstrap parted partprobe mkfs.fat mkfs.ext4; do
+  if ! command -v "$command" >/dev/null 2>&1; then
+    echo "Error: required command is not available: $command" >&2
+    exit 1
+  fi
+done
+
+if [ ! -r /etc/os-release ]; then
+  echo "Error: cannot determine the Arch Linux release from /etc/os-release." >&2
+  exit 1
+fi
+
+# shellcheck disable=SC1091
+. /etc/os-release
+if [ "${ID:-}" != "arch" ]; then
+  echo "Error: this installer must be run on Arch Linux." >&2
+  exit 1
+fi
+
 # --- Installer configuration ---
 if [ ! -r "$config_file" ]; then
   echo "Error: configuration file not found: $config_file" >&2
