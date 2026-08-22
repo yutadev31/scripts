@@ -1,4 +1,4 @@
-# Copy this file to config.sh and customize it before running install-arch.sh.
+# Copy this file to config.sh and customize it before running an installer.
 
 # IANA time zone name. See /usr/share/zoneinfo on the installation media.
 time_zone="Asia/Tokyo"
