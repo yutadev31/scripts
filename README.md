@@ -8,15 +8,16 @@ added.
 ## Included scripts
 
 - [`installer/install-arch.sh`](installer/install-arch.sh) — Arch Linux installer.
+- [`installer/install-ubuntu.sh`](installer/install-ubuntu.sh) — Ubuntu installer.
 
 ## Notes
 
 These scripts are tailored to my own setup. Review and adapt them for your
 hardware, network, user name, and security requirements before use.
 
-### Arch installer configuration
+### Installer configuration
 
-Before running the Arch installer, create a local configuration file and edit
+Before running either installer, create a local configuration file and edit
 the time zone, console keymap, locale (`LANG`), login name, full name, and DNS
 servers:
 
