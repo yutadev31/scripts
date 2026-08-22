@@ -241,12 +241,12 @@ genfstab -U /mnt >> /mnt/etc/fstab
 ln -sf "/usr/share/zoneinfo/$time_zone" /mnt/etc/localtime
 arch-chroot /mnt hwclock --systohc
 
-if ! grep -Fqx "#$lang UTF-8" /mnt/etc/locale.gen; then
+if ! grep -Fq "#$lang UTF-8" /mnt/etc/locale.gen; then
   echo "Error: locale is not available in /etc/locale.gen: $lang" >&2
   exit 1
 fi
 printf 'LANG=%s\n' "$lang" > /mnt/etc/locale.conf
-sed -i "s/^#${lang} UTF-8$/${lang} UTF-8/" /mnt/etc/locale.gen
+sed -i "s/^#${lang} UTF-8[[:space:]]*$/${lang} UTF-8/" /mnt/etc/locale.gen
 arch-chroot /mnt locale-gen
 
 printf 'KEYMAP=%s\n' "$keymap" > /mnt/etc/vconsole.conf
