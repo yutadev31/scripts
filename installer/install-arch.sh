@@ -160,15 +160,9 @@ fi
 # --- CPU microcode selection ---
 cpu_vendor=$(awk -F ': ' '/^vendor_id/ { print $2; exit }' /proc/cpuinfo)
 case "$cpu_vendor" in
-GenuineIntel)
-  ucode_package="intel-ucode"
-  ;;
-AuthenticAMD)
-  ucode_package="amd-ucode"
-  ;;
-*)
-  ucode_package=""
-  ;;
+GenuineIntel) ucode_package="intel-ucode" ;;
+AuthenticAMD) ucode_package="amd-ucode" ;;
+*) ucode_package="" ;;
 esac
 
 # --- Destructive operation confirmation ---
